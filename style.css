@@ -9,6 +9,55 @@ body.is-dragging-furniture {
     cursor: grabbing;
 }
 
+#money-display-container {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7);
+    color: #4ade80;
+    padding: 10px 25px;
+    border-radius: 30px;
+    font-size: 1.6em;
+    font-weight: bold;
+    border: 2px solid #4ade80;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 4px 15px rgba(74, 222, 128, 0.3);
+    user-select: none;
+}
+
+.floating-text {
+    position: absolute;
+    font-weight: bold;
+    font-size: 1.8em;
+    pointer-events: none;
+    animation: floatUp 2s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+    z-index: 100;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+}
+
+.floating-text.positive { color: #4ade80; }
+.floating-text.negative { color: #f87171; }
+
+@keyframes floatUp {
+    0% { transform: translateY(0) scale(1); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateY(-80px) scale(1.1); opacity: 0; }
+}
+
+.furniture-price-tag {
+    background: rgba(0,0,0,0.8);
+    color: #ffd700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.85em;
+    margin-top: 5px;
+    border: 1px solid rgba(255, 215, 0, 0.3);
+}
+
 #game-container {
     position: relative;
     width: 100vw;

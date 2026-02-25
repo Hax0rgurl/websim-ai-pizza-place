@@ -8,12 +8,14 @@ const SETTINGS_KEY = 'ai-pizza-settings';
 const MENU_KEY = 'ai-pizza-menu';
 const CUSTOM_CUSTOMERS_KEY = 'ai-pizza-custom-customers';
 const CONVERSATION_KEY = 'ai-pizza-conversation';
+const ECONOMY_KEY = 'ai-pizza-economy';
 
 let menu = JSON.parse(JSON.stringify(DEFAULT_MENU));
 let conversationHistory = [];
 let currentPersona = {};
 let menuStringForAI = serializeMenuForAI(menu);
 let customerPersonas = makePersonaTemplates(menuStringForAI);
+let money = 200; // Starting money
 
 let settings = {
     allowCustomerLeave: true,
@@ -32,6 +34,48 @@ let furnitureIdCounter = 0;
 let activeFurnitureAbilities = {}; // { furnId: { timer?: number, type: string, onCooldown?: boolean } }
 
 // --- SETTINGS & STORAGE ---
+function saveEconomy() {
+    try {
+        localStorage.setItem(ECONOMY_KEY, money.toString());
+    } catch (e) { console.error("Failed to save money", e); }
+}
+
+function loadEconomy() {
+    try {
+        const stored = localStorage.getItem(ECONOMY_KEY);
+        if (stored !== null) money = parseInt(stored, 10);
+    } catch (e) { console.error("Failed to load money", e); }
+    ui.updateMoneyDisplay(money);
+}
+
+function updateMoney(amount, isNegative = false, sourcePos = null) {
+    money += amount;
+    ui.updateMoneyDisplay(money);
+    saveEconomy();
+
+    if (amount !== 0) {
+        // Play sound if positive
+        if (!isNegative) {
+            ui.playSound(document.getElementById('sfx-kaching'));
+        }
+        
+        // Show visual float
+        const text = isNegative ? `-$${Math.abs(amount)}` : `+$${amount}`;
+        const type = isNegative ? 'negative' : 'positive';
+        
+        let x, y;
+        if (sourcePos) {
+            x = sourcePos.x;
+            y = sourcePos.y;
+        } else {
+            // Default center screen
+            x = window.innerWidth / 2;
+            y = window.innerHeight / 2;
+        }
+        ui.showFloatingText(text, x, y, type);
+    }
+}
+
 function saveSettings() {
     try {
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -188,6 +232,7 @@ async function loadPersistentData() {
     loadSettings(); // Loads and applies settings first
     loadMenuFromStorage(); // Loads menu if setting allows
     loadCustomersFromStorage(); // Loads customers if setting allows
+    loadEconomy(); // Load money
 
     // This must run after menu and customers are loaded to have the correct context
     if (customCustomerTypes) {
@@ -617,6 +662,11 @@ async function leaveHappy() {
     }
     ui.updateInteractionControls(false);
     ui.addMessage("Thanks! I'll be back!", 'ai');
+    
+    // Earn money!
+    const reward = 50 + Math.floor(Math.random() * 50); // $50-$100
+    updateMoney(reward, false);
+
     ui.playSound(document.getElementById('sfx-register'));
     await generateReview();
     ui.getCustomerImage().classList.add('leave-happy');
@@ -631,6 +681,10 @@ function leaveAngry() {
     }
     ui.updateInteractionControls(false);
     ui.addMessage("This is ridiculous, I'm leaving!", 'ai');
+    
+    // Lose money
+    updateMoney(-20, true);
+
     ui.getCustomerImage().classList.add('leave-angry');
     setTimeout(resetForNewCustomer, 2000);
 }
@@ -639,6 +693,10 @@ function kickCustomer() {
     if (document.getElementById('kick-btn').disabled) return;
     ui.updateInteractionControls(false);
     ui.playSound(document.getElementById('sfx-kick'));
+    
+    // Penalty
+    updateMoney(-10, true);
+
     ui.addMessage("GET OUT!", 'system');
     ui.getCustomerImage().classList.add('kick-out');
     setTimeout(resetForNewCustomer, 1500);
@@ -664,9 +722,9 @@ function updateFurnitureUI() {
     const description = serializeFurnitureForAI(true);
     ui.renderFurnitureStats(stats, description);
     ui.updateFurnitureCounts(placedFurniture.length, MAX_FURNITURE);
-    const canAddMore = placedFurniture.length < MAX_FURNITURE;
+    const isLimitReached = placedFurniture.length >= MAX_FURNITURE;
     const fullCatalog = [...FURNITURE_CATALOG, ...customFurnitureCatalog];
-    ui.renderFurnitureChoices(fullCatalog, addFurniture, !canAddMore, showFurnitureCreator);
+    ui.renderFurnitureChoices(fullCatalog, addFurniture, isLimitReached, showFurnitureCreator, money);
     updateMusic();
     // After adding/removing furniture, we need to re-check which items are editable
     // and potentially update their click handlers or classes.
@@ -677,7 +735,15 @@ function updateFurnitureUI() {
 
 function addFurniture(item) {
     if (placedFurniture.length >= MAX_FURNITURE) return;
+    const price = item.price || 0;
+    if (money < price) {
+        alert("Not enough money!");
+        return;
+    }
     
+    // Deduct money
+    updateMoney(-price, true, { x: window.innerWidth/2, y: window.innerHeight - 100 });
+
     // CRITICAL: Create a deep-enough copy of the item so each placed instance is unique.
     // This allows editing one jukebox without affecting another.
     // Using structuredClone is the modern way to do this.
@@ -750,6 +816,12 @@ function handleDeleteFurniture(itemToDelete) {
 
     const index = placedFurniture.findIndex(pf => pf.id === itemToDelete.id);
     if (index > -1) {
+        // Refund 50%
+        const refund = Math.floor((itemToDelete.item.price || 0) / 2);
+        if (refund > 0) {
+            updateMoney(refund, false, { x: itemToDelete.pos.x + 50, y: itemToDelete.pos.y });
+        }
+
         placedFurniture.splice(index, 1);
 
         const element = document.querySelector(`.placed-furniture-item[data-id="${itemToDelete.id}"]`);

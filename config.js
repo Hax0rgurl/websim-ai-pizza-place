@@ -262,18 +262,21 @@ export const FURNITURE_CATALOG = [
         name: "Elegant Vase",
         description: "An exquisite porcelain vase holding a single, perfect white rose. It feels very out of place.",
         imageUrl: "/Elegant_Vase.png",
+        price: 50,
         stats: { elegant: 5, romantic: 2, cute: 0, cool: 0, stupid: 0, lively: 0, chaotic: 0, weapons: 0 }
     },
     {
         name: "Gumball Machine",
         description: "A classic red gumball machine, filled with colorful gumballs. It occasionally dispenses a gumball on its own.",
         imageUrl: "/Gumball_Machine.png",
+        price: 100,
         stats: { elegant: 0, romantic: 0, cute: 4, cool: 1, stupid: 1, lively: 3, chaotic: 1, weapons: 0 }
     },
     {
         name: "Meatball Cannon",
         description: "A strange, futuristic cannon that seems to be aimed at the ceiling. It's covered in what looks like marinara sauce and smells faintly of oregano.",
         imageUrl: "/Meatball_Cannon.png",
+        price: 500,
         stats: { elegant: -2, romantic: 0, cute: 0, cool: 3, stupid: 5, lively: 2, chaotic: 5, weapons: 5 },
         ability: "meatball_shot"
     },
@@ -281,6 +284,7 @@ export const FURNITURE_CATALOG = [
         name: "Arcade Machine",
         description: "A retro arcade cabinet for a game called 'Pizza Panic'. The screen flashes with pixelated pizzas.",
         imageUrl: "/Arcade_Machine.png",
+        price: 300,
         stats: { elegant: -1, romantic: 0, cute: 2, cool: 5, stupid: 0, lively: 4, chaotic: 2, weapons: 0 },
         musicDescription: "bleeps and bloops of 8-bit games"
     },
@@ -288,6 +292,7 @@ export const FURNITURE_CATALOG = [
         name: "Jukebox",
         description: "A classic, vibrant jukebox that plays music. You can choose what it sounds like.",
         imageUrl: "/jukebox.png",
+        price: 250,
         stats: { elegant: 0, romantic: 2, cute: 0, cool: 5, stupid: 0, lively: 5, chaotic: 1, weapons: 0 },
         musicDescription: "classic rock and roll hits"
     },
@@ -295,24 +300,28 @@ export const FURNITURE_CATALOG = [
         name: "Lava Lamp",
         description: "A groovy lava lamp with slowly bubbling orange goo. It gives off a warm, calming light.",
         imageUrl: "/Lava_Lamp.png",
+        price: 75,
         stats: { elegant: 0, romantic: 2, cute: 1, cool: 3, stupid: 0, lively: 1, chaotic: 0, weapons: 0 }
     },
     {
         name: "Knight Armor",
         description: "A full suit of medieval knight's armor standing silently in the corner. Its helmet is slightly askew.",
         imageUrl: "/Knight_Armor.png",
+        price: 400,
         stats: { elegant: 2, romantic: 1, cute: 0, cool: 4, stupid: 2, lively: -1, chaotic: 1, weapons: 3 }
     },
     {
         name: "Sentient Plant",
         description: "A potted plant with large, googly eyes glued to its leaves. You get the feeling it's watching you.",
         imageUrl: "/Sentient_Plant.png",
+        price: 150,
         stats: { elegant: 0, romantic: 0, cute: 5, cool: 0, stupid: 4, lively: 2, chaotic: 2, weapons: 0 }
     },
     {
         name: "Screaming Skeleton",
         description: "A skeleton in a chef's hat holding a platter of breadsticks. He seems judgmental.",
         imageUrl: "/standing_skeleton.png",
+        price: 450,
         stats: { elegant: 0, romantic: 0, cute: 1, cool: 2, stupid: 4, lively: 3, chaotic: 6, weapons: 0 },
         ability: "boring_detector"
     }

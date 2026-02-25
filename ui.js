@@ -41,6 +41,8 @@ const dom = {
     sfxSplat: document.getElementById('sfx-splat'),
     sfxScream: document.getElementById('sfx-scream'),
     sfxTts: document.getElementById('sfx-tts'),
+    sfxKaching: document.getElementById('sfx-kaching'),
+    bgAmbiance: document.getElementById('bg-ambiance'),
 
     // Furniture UI
     furnitureBtn: document.getElementById('furniture-btn'),
@@ -55,6 +57,7 @@ const dom = {
     placedCount: document.getElementById('placed-count'),
     maxCount: document.getElementById('max-count'),
     gameContainer: document.getElementById('game-container'),
+    moneyCount: document.getElementById('money-count'),
     body: document.body,
     // Furniture Creator
     furnitureCreatorOverlay: document.getElementById('furniture-creator-overlay'),
@@ -537,14 +540,45 @@ export function updateFurnitureCounts(placed, max) {
     dom.maxCount.textContent = max;
 }
 
-export function renderFurnitureChoices(catalog, onAddCallback, isDisabled, onAddNewCallback) {
+export function updateMoneyDisplay(amount) {
+    // Animate the number counting up/down could go here, but simple text switch for now
+    dom.moneyCount.textContent = amount;
+}
+
+export function showFloatingText(text, x, y, type = 'positive') {
+    const el = document.createElement('div');
+    el.className = `floating-text ${type}`;
+    el.textContent = text;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    
+    // Random slight offset for natural feel
+    const randomX = (Math.random() - 0.5) * 40;
+    el.style.marginLeft = `${randomX}px`;
+
+    document.body.appendChild(el);
+    
+    // Cleanup after animation
+    setTimeout(() => {
+        el.remove();
+    }, 2000);
+}
+
+export function renderFurnitureChoices(catalog, onAddCallback, isLimitReached, onAddNewCallback, currentMoney) {
     dom.furnitureOptions.innerHTML = '';
     catalog.forEach(item => {
         const div = document.createElement('div');
         div.className = 'furniture-option-item';
         div.title = item.description;
+        
+        const price = item.price || 0;
+        const canAfford = currentMoney >= price;
+        const isDisabled = isLimitReached || !canAfford;
+
         if (isDisabled) {
             div.classList.add('disabled');
+            if (!canAfford) div.title += " (Too expensive!)";
+            if (isLimitReached) div.title += " (Furniture limit reached)";
         } else {
             div.onclick = () => onAddCallback(item);
         }
@@ -552,12 +586,18 @@ export function renderFurnitureChoices(catalog, onAddCallback, isDisabled, onAdd
         const img = document.createElement('img');
         img.src = item.imageUrl;
         img.alt = item.name;
-        img.onerror = () => { img.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; }; // Fallback for broken image
+        img.onerror = () => { img.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; }; 
 
         const span = document.createElement('span');
         span.textContent = item.name;
+
+        const priceSpan = document.createElement('span');
+        priceSpan.className = 'furniture-price-tag';
+        priceSpan.innerHTML = canAfford 
+            ? `<i class="fas fa-dollar-sign"></i> ${price}`
+            : `<span style="color: #f87171;"><i class="fas fa-dollar-sign"></i> ${price}</span>`;
         
-        div.append(img, span); // FIX: Append the image and span to the item container
+        div.append(img, span, priceSpan); 
         dom.furnitureOptions.append(div);
     });
 
@@ -644,7 +684,8 @@ export function addFurnitureToScene(item, pos, onDragStart, onEdit, onDelete) {
     wrapper.addEventListener('contextmenu', (e) => {
         if (document.body.classList.contains('furniture-mode')) {
             e.preventDefault();
-            if (confirm(`Remove ${item.item.name}?`)) {
+            const refund = Math.floor((item.item.price || 0) / 2);
+            if (confirm(`Sell ${item.item.name} for $${refund}?`)) {
                 onDelete(item);
             }
         }
@@ -775,6 +816,10 @@ export function initEventListeners(handlers) {
     function startMusic() {
         dom.bgMusic.volume = 0.2;
         dom.bgMusic.play().catch(e => console.log("User needs to interact with the document first."));
+        
+        dom.bgAmbiance.volume = 0.3; // Low volume for ambiance
+        dom.bgAmbiance.play().catch(e => console.log("Ambiance waiting for interaction."));
+
         document.body.removeEventListener('click', startMusic);
         document.body.removeEventListener('keypress', startMusic);
     }
