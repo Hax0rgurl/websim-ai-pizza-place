@@ -84,6 +84,34 @@
             </div>
         </div>
 
+        <!-- CASH REGISTER OVERLAY -->
+        <div id="register-overlay" style="display:none;">
+            <div id="register-modal">
+                <div id="register-header">
+                    <i class="fas fa-cash-register"></i> Ring Up Order
+                </div>
+                <div id="register-body">
+                    <div id="register-menu-panel">
+                        <!-- Dynamic buttons go here -->
+                    </div>
+                    <div id="register-receipt-panel">
+                        <div id="receipt-paper">
+                            <h4>RECEIPT</h4>
+                            <div id="receipt-items"></div>
+                            <div id="receipt-footer">
+                                <div>Total</div>
+                                <div id="receipt-total">$0.00</div>
+                            </div>
+                        </div>
+                        <div id="register-controls">
+                            <button id="register-clear-btn"><i class="fas fa-trash"></i> Clear</button>
+                            <button id="register-charge-btn"><i class="fas fa-check"></i> CHARGE</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div id="loading-overlay">
             <div class="spinner"></div>
             <p id="loading-text">Generating customer...</p>
