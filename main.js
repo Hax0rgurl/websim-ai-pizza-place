@@ -319,7 +319,7 @@ async function getAIResponse(messages) {
         return await websim.chat.completions.create({ messages });
     } catch (error) {
         console.error("Error getting AI response:", error);
-        return { role: 'assistant', content: "Sorry, my brain-link is fuzzy. Could you say that again?" };
+        return { role: 'assistant', content: "Hi I would like a pizza?" };
     }
 }
 
