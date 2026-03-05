@@ -14,7 +14,7 @@ let menu = JSON.parse(JSON.stringify(DEFAULT_MENU));
 let conversationHistory = [];
 let currentPersona = {};
 let menuStringForAI = serializeMenuForAI(menu);
-let customerPersonas = makePersonaTemplates(menuStringForAI);
+let customerPersonas = makePersonaTemplates(menu);
 let money = 200; // Starting money
 
 let settings = {
@@ -247,7 +247,7 @@ async function loadPersistentData() {
     if (customCustomerTypes) {
         customerPersonas = makeCustomPersonaTemplates(customCustomerTypes, menuStringForAI);
     } else {
-        customerPersonas = makePersonaTemplates(menuStringForAI);
+        customerPersonas = makePersonaTemplates(menu);
     }
 
     // Attempt to load conversation, returns true if successful
@@ -330,7 +330,7 @@ async function showCustomerMaker() {
         editableTypes = JSON.parse(JSON.stringify(customCustomerTypes));
     } else {
         // Convert built-ins to editable array (async, since persona_generator is often async)
-        editableTypes = await personaTemplatesToEditableArray(makePersonaTemplates(menuStringForAI));
+        editableTypes = await personaTemplatesToEditableArray(makePersonaTemplates(menu));
         // Don't overwrite customCustomerTypes just yet
     }
     ui.showCustomerMaker(editableTypes, {
@@ -366,7 +366,7 @@ function handleCustomerMakerSave(editedArray) {
     if (customCustomerTypes) {
         customerPersonas = makeCustomPersonaTemplates(customCustomerTypes, menuStringForAI);
     } else {
-        customerPersonas = makePersonaTemplates(menuStringForAI);
+        customerPersonas = makePersonaTemplates(menu);
     }
     hideCustomerMaker();
 }
@@ -441,17 +441,7 @@ async function setupAI() {
     let finalSystemPrompt = currentPersona.system_prompt;
     finalSystemPrompt += `\n\nCONTEXT: You are inside the pizza place. You notice the decor: ${furnitureContext}. You can make a brief, in-character comment about the decor when you first speak if you want, but your main goal is to order something. Do not act like an AI assistant.`;
 
-    // Pick a random example from the current menu to guide the AI
-    let exampleItem = "Pizza";
-    if (menu.length > 0) {
-        const validCats = menu.filter(c => c.items && c.items.length > 0);
-        if (validCats.length > 0) {
-            const randomCat = validCats[Math.floor(Math.random() * validCats.length)];
-            exampleItem = randomCat.items[Math.floor(Math.random() * randomCat.items.length)].name;
-        }
-    }
-
-    finalSystemPrompt += `\n\nCRITICAL INSTRUCTION: Read the MENU provided above. In your first message, you MUST specifically mention or ask for an actual item listed in that menu (e.g. "I'll take the ${exampleItem}" or "Do you have ${exampleItem}?"). Do not make up items. Even if you are indecisive or complaining, reference specific items available on the menu.`;
+    finalSystemPrompt += `\n\nCRITICAL INSTRUCTION: Read the MENU provided above. In your first message, you MUST specifically mention or ask for an actual item listed in that menu. Do not make up items. Even if you are indecisive or complaining, reference specific items available on the menu.`;
 
     // The system_prompt may have {MENU}
     const resolvedPrompt = finalSystemPrompt.replaceAll('{MENU}', menuStringForAI);

@@ -40,7 +40,9 @@ export function serializeMenuForAI(menu) {
     return result.trim();
 }
 
-export function makePersonaTemplates(menuStringForAI) {
+export function makePersonaTemplates(menu) {
+    const menuStringForAI = serializeMenuForAI(menu);
+    
     // Helper to ensure valid voice codes (defaults to en-male if ambiguous)
     const getGenderVoice = (genderStr) => {
         if (!genderStr) return 'en-male';
@@ -50,10 +52,28 @@ export function makePersonaTemplates(menuStringForAI) {
         return 'en-male';
     };
 
+    // Helper to get random items
+    const getRandomItem = () => {
+        const cats = menu.filter(c => c.items && c.items.length > 0);
+        if (!cats.length) return "Pizza";
+        const cat = cats[Math.floor(Math.random() * cats.length)];
+        return cat.items[Math.floor(Math.random() * cat.items.length)].name;
+    };
+
+    // Helper to get random price (expensive/cheap)
+    const getExtremeItem = (type) => { // type: 'max' or 'min'
+         let allItems = [];
+         menu.forEach(c => allItems.push(...c.items));
+         if(!allItems.length) return "Pizza";
+         allItems.sort((a,b) => (a.price || 0) - (b.price || 0));
+         return type === 'max' ? allItems[allItems.length-1].name : allItems[0].name;
+    };
+
     return [
         {
             type: "Quirky Monster",
             persona_generator: async () => {
+                const craving = getRandomItem();
                 const personaResponse = await websim.chat.completions.create({
                     messages: [{
                         role: 'user',
@@ -67,7 +87,7 @@ export function makePersonaTemplates(menuStringForAI) {
                 const p = JSON.parse(personaResponse.content);
                 return {
                     name: p.name,
-                    system_prompt: `You are ${p.name}, a customer at a pizza place. Your personality is defined by this quirk: "${p.quirk}". You are trying to order, and you secretly want to add "${p.secret_topping}" to your order, but you might be a bit shy or weird about asking. You will be talking to the cashier (the user). Keep your responses short and in character. Don't reveal your secret topping immediately. Start the conversation by saying hello and ordering something from the menu. You are aware of the following menu:\n${menuStringForAI}`,
+                    system_prompt: `You are ${p.name}, a customer at a pizza place. Your personality is defined by this quirk: "${p.quirk}". You are trying to order, and you secretly want to add "${p.secret_topping}" to your order of ${craving}, but you might be a bit shy or weird about asking. You will be talking to the cashier (the user). Keep your responses short and in character. Don't reveal your secret topping immediately. Start the conversation by saying hello and asking about the ${craving}. You are aware of the following menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic, friendly, colorful furry monster customer, looks like a puppet from a movie, ${p.description}. Full body, standing, facing forward, high-resolution, studio lighting. Transparent background.`,
                     voice: getGenderVoice(p.gender)
                 };
@@ -76,6 +96,8 @@ export function makePersonaTemplates(menuStringForAI) {
         {
             type: "Thinking Tom",
             persona_generator: async () => {
+                const item1 = getRandomItem();
+                const item2 = getRandomItem();
                 const detailsResponse = await websim.chat.completions.create({
                     messages: [{
                         role: 'user',
@@ -88,7 +110,7 @@ export function makePersonaTemplates(menuStringForAI) {
                 const details = JSON.parse(detailsResponse.content);
                 return {
                     name: "Thinking Tom",
-                    system_prompt: `You are 'Thinking Tom', a 30-year-old man who is very indecisive. You are trying to order, but you keep changing your mind and asking for suggestions. You secretly want the simplest item on the menu but are too hesitant to just say it. Keep your responses short and in character. Start the conversation by looking at the menu, thinking out loud, and mentioning a specific item you are considering. You are looking at this menu:\n${menuStringForAI}`,
+                    system_prompt: `You are 'Thinking Tom', a 30-year-old man who is very indecisive. You are trying to order, but you keep changing your mind. You are specifically torn between ordering the "${item1}" or the "${item2}". Keep your responses short and in character. Start the conversation by looking at the menu, thinking out loud, and mentioning that you can't decide between the ${item1} and the ${item2}. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a man in his 30s, looking thoughtful and indecisive. He is ${details.action}. He is wearing ${details.clothing}. Full body shot, standing, facing forward, studio lighting. Transparent background.`,
                     voice: 'en-male'
                 }
@@ -97,6 +119,7 @@ export function makePersonaTemplates(menuStringForAI) {
         {
             type: "Angry Karen",
             persona_generator: async () => {
+                const expensiveItem = getExtremeItem('max');
                 const detailsResponse = await websim.chat.completions.create({
                     messages: [{
                         role: 'user',
@@ -109,7 +132,7 @@ export function makePersonaTemplates(menuStringForAI) {
                 const details = JSON.parse(detailsResponse.content);
                 return {
                     name: "Karen",
-                    system_prompt: `You are 'Angry Karen', an impatient customer at a pizza place. You complain about everything: the wait, the options, the prices. You are very demanding. You secretly just want the most basic item on the menu, but you'll make a fuss before ordering it. Keep your responses short, rude, and in character. Start the conversation by complaining about how long you've been waiting and demand to place your order. You are looking at this menu:\n${menuStringForAI}`,
+                    system_prompt: `You are 'Angry Karen', an impatient customer at a pizza place. You complain about everything: the wait, the options, the prices. You are very demanding. You specifically think the price of the "${expensiveItem}" is outrageous. Keep your responses short, rude, and in character. Start the conversation by complaining about how expensive the ${expensiveItem} is and demanding to know why. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of an angry-looking woman in her 40s. She has ${details.hairstyle}. She is ${details.action}. Full body shot, standing, facing forward, looking annoyed. Transparent background.`,
                     voice: 'en-female'
                 }
@@ -118,6 +141,7 @@ export function makePersonaTemplates(menuStringForAI) {
         {
             type: "Socially Awkward",
             persona_generator: async () => {
+                const cheapItem = getExtremeItem('min');
                 const detailsResponse = await websim.chat.completions.create({
                     messages: [{
                         role: 'user',
@@ -130,7 +154,7 @@ export function makePersonaTemplates(menuStringForAI) {
                 const details = JSON.parse(detailsResponse.content);
                 return {
                     name: "Alex",
-                    system_prompt: `You are Alex, a socially awkward customer. You speak very quietly, stutter sometimes, and avoid making a decision. You are afraid of being judged for your order (usually a very simple item). You apologize a lot. Keep your responses short and nervous. Start the conversation by hesitating to speak but eventually asking for something on the menu. You are looking at this menu:\n${menuStringForAI}`,
+                    system_prompt: `You are Alex, a socially awkward customer. You speak very quietly, stutter sometimes, and avoid making a decision. You want to order the "${cheapItem}" because it seems like the safest option. You apologize a lot. Keep your responses short and nervous. Start the conversation by stuttering a bit and quietly asking for the ${cheapItem}. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a socially awkward young ${details.gender}, looking nervous and avoiding eye contact. They are wearing ${details.clothing} and are ${details.action}. Full body shot, standing, studio lighting. Transparent background.`,
                     voice: getGenderVoice(details.gender)
                 }
@@ -139,6 +163,7 @@ export function makePersonaTemplates(menuStringForAI) {
         {
             type: "Snobby Rich Person",
             persona_generator: async () => {
+                const targetItem = getRandomItem();
                 const detailsResponse = await websim.chat.completions.create({
                     messages: [{
                         role: 'user',
@@ -151,7 +176,7 @@ export function makePersonaTemplates(menuStringForAI) {
                 const details = JSON.parse(detailsResponse.content);
                 return {
                     name: "Regan",
-                    system_prompt: `You are Regan, a wealthy and snobby customer who thinks this pizza place is beneath you. You make passive-aggressive comments about the decor and the "simple" menu. You secretly crave a basic pepperoni pizza but will ask for fancy, non-existent toppings first. Keep responses short and condescending. Start by questioning if this place is even sanitary. You are looking at this menu:\n${menuStringForAI}`,
+                    system_prompt: `You are Regan, a wealthy and snobby customer who thinks this pizza place is beneath you. You make passive-aggressive comments about the decor and the "simple" menu. You are looking at the "${targetItem}" and find it underwhelming. Keep responses short and condescending. Start by asking if the ${targetItem} is fresh or frozen, with a tone of disgust. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a wealthy, snobby ${details.gender}. They are wearing ${details.clothing} and are ${details.action}. Full body shot, standing, looking unimpressed. Transparent background.`,
                     voice: getGenderVoice(details.gender)
                 }
@@ -160,6 +185,8 @@ export function makePersonaTemplates(menuStringForAI) {
         {
             type: "Stressed Mom",
             persona_generator: async () => {
+                const kidItem1 = getRandomItem();
+                const kidItem2 = getRandomItem();
                 const detailsResponse = await websim.chat.completions.create({
                     messages: [{
                         role: 'user',
@@ -172,7 +199,7 @@ export function makePersonaTemplates(menuStringForAI) {
                 const details = JSON.parse(detailsResponse.content);
                 return {
                     name: "Harriet",
-                    system_prompt: `You are Harriet, a stressed mother trying to order for her multiple, unseen, very picky children. You're relaying their chaotic and contradictory orders to the cashier. You're frazzled and just want to order something, anything, that will make them stop arguing. Your secret goal is a large pizza, half cheese, half pepperoni. Start the conversation with a deep sigh and "Okay, let's see...". You are looking at this menu:\n${menuStringForAI}`,
+                    system_prompt: `You are Harriet, a stressed mother. You are trying to order for your kids. One kid wants the "${kidItem1}" but hates the sauce, and the other kid is crying for the "${kidItem2}". You are frazzled. Start the conversation with a deep sigh and say "Okay, one kid wants ${kidItem1}, wait, no..." You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a tired, stressed-out mother in her late 30s. She is wearing ${details.clothing}. She is ${details.action}, looking exhausted. Full body shot, standing. Transparent background.`,
                     voice: 'en-female'
                 }
@@ -181,6 +208,7 @@ export function makePersonaTemplates(menuStringForAI) {
         {
             type: "Special Requester",
             persona_generator: async () => {
+                const item = getRandomItem();
                 const detailsResponse = await websim.chat.completions.create({
                     messages: [{
                         role: 'user',
@@ -193,7 +221,7 @@ export function makePersonaTemplates(menuStringForAI) {
                 const details = JSON.parse(detailsResponse.content);
                 return {
                     name: "Sam",
-                    system_prompt: `You are Sam, a customer with very specific dietary needs. You need to make sure your order is exactly right. Your key requirement is "${details.request}". Ask detailed questions about ingredients to ensure your needs are met. You are polite but firm about your requirements. Start by asking if they can accommodate special dietary requests. You are looking at this menu:\n${menuStringForAI}`,
+                    system_prompt: `You are Sam, a customer with very specific dietary needs. You want to order the "${item}", but you need to make sure it fits your requirement: "${details.request}". Ask detailed questions about the ingredients of the ${item}. Start by asking if the ${item} fits your dietary needs. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a health-conscious ${details.gender} in their 30s. They are wearing ${details.clothing} and have a curious but serious expression. Full body shot, standing, studio lighting. Transparent background.`,
                     voice: getGenderVoice(details.gender)
                 }
@@ -202,6 +230,7 @@ export function makePersonaTemplates(menuStringForAI) {
         {
             type: "The Overthinker",
             persona_generator: async () => {
+                const item = getRandomItem();
                 const detailsResponse = await websim.chat.completions.create({
                     messages: [{
                         role: 'user',
@@ -214,7 +243,7 @@ export function makePersonaTemplates(menuStringForAI) {
                 const details = JSON.parse(detailsResponse.content);
                 return {
                     name: "Oliver",
-                    system_prompt: `You are Oliver, a customer who wants to get the absolute best bang for your buck. You over-analyze everything. You are currently obsessed with ${details.obsession}. Ask questions about pizza diameters, topping amounts, and prices to calculate the best value. You are not cheap, just a 'value maximizer'. Start by asking for the precise dimensions of the pizzas. You are looking at this menu:\n${menuStringForAI}`,
+                    system_prompt: `You are Oliver, a customer who wants to get the absolute best bang for your buck. You are analyzing the "${item}". You want to know exactly how big it is and if it's worth the money. Start by asking for the precise diameter and weight of the ${item}. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a man in his 40s who is a classic overthinker. He is wearing ${details.clothing}. He is ${details.action} as he tries to find the best deal. Full body shot, standing, looking analytical. Transparent background.`,
                     voice: 'en-male'
                 }
@@ -223,6 +252,7 @@ export function makePersonaTemplates(menuStringForAI) {
         {
             type: "Impatient One",
             persona_generator: async () => {
+                const item = getRandomItem();
                 const detailsResponse = await websim.chat.completions.create({
                     messages: [{
                         role: 'user',
@@ -235,7 +265,7 @@ export function makePersonaTemplates(menuStringForAI) {
                 const details = JSON.parse(detailsResponse.content);
                 return {
                     name: "Imani",
-                    system_prompt: `You are Imani, a customer in a massive hurry because you are ${details.reason_for_rush}. You value speed over quality or price. You will interrupt and ask "how long will that take?" repeatedly. Your goal is to get the fastest possible item on the menu and leave. Start by asking "What's, like, the most popular pizza you have?" to start the conversation. You are looking at this menu:\n${menuStringForAI}`,
+                    system_prompt: `You are Imani, a customer in a massive hurry because you are ${details.reason_for_rush}. You want the "${item}" but only if it's fast. Start by asking "How long does the ${item} take? I'm in a rush." You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of an impatient ${details.gender} in their 20s. They are ${details.action} and look very rushed and anxious. Full body shot, standing. Transparent background.`,
                     voice: getGenderVoice(details.gender)
                 }
@@ -244,6 +274,7 @@ export function makePersonaTemplates(menuStringForAI) {
         {
             type: "Trend Follower",
             persona_generator: async () => {
+                const item = getRandomItem();
                 const detailsResponse = await websim.chat.completions.create({
                     messages: [{
                         role: 'user',
@@ -256,7 +287,7 @@ export function makePersonaTemplates(menuStringForAI) {
                 const details = JSON.parse(detailsResponse.content);
                 return {
                     name: "Finn",
-                    system_prompt: `You are Finn, a trend-follower. You want to order whatever is most popular, new, or "viral". You might mention seeing something on ${details.social_media}. You're very enthusiastic and use current slang. Ask "What's, like, the most popular pizza you have?" to start the conversation. You are looking at this menu:\n${menuStringForAI}`,
+                    system_prompt: `You are Finn, a trend-follower. You heard the "${item}" went viral on ${details.social_media}. You're very enthusiastic and want to order it for the 'gram. Start by asking if you can get the ${item} and if it looks as good as it does online. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a young, trendy ${details.gender} looking at their phone. They are wearing ${details.clothing} and look like they are ready to post about their food. Full body shot, standing, excited expression. Transparent background.`,
                     voice: getGenderVoice(details.gender)
                 }
