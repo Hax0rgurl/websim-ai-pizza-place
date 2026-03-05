@@ -33,7 +33,8 @@ export function serializeMenuForAI(menu) {
     menu.forEach(cat => {
         result += `${cat.title}:\n`;
         cat.items.forEach(item => {
-            result += `- ${item.name} ($${item.price || 10})${item.desc ? `: ${item.desc}` : ''}\n`;
+            const price = item.price !== undefined ? item.price : 10;
+            result += `- ${item.name} ($${price})${item.desc ? `: ${item.desc}` : ''}\n`;
         });
         result += '\n';
     });

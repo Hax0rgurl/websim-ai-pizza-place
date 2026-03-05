@@ -296,7 +296,7 @@ function saveMenu() {
     if (customCustomerTypes) {
         customerPersonas = makeCustomPersonaTemplates(customCustomerTypes, menuStringForAI);
     } else {
-        customerPersonas = makePersonaTemplates(menuStringForAI);
+        customerPersonas = makePersonaTemplates(menu);
     }
 }
 
@@ -373,12 +373,44 @@ function handleCustomerMakerSave(editedArray) {
 
 // === Core AI & Customer Logic ===
 async function getAIResponse(messages) {
-    try {
+    // Retry logic wrapper to handle transient AI failures
+    const attemptRequest = async () => {
         return await websim.chat.completions.create({ messages });
+    };
+
+    try {
+        try {
+            return await attemptRequest();
+        } catch (err) {
+            console.warn("First AI attempt failed, retrying...", err);
+            await new Promise(r => setTimeout(r, 600)); // Short backoff
+            return await attemptRequest();
+        }
     } catch (error) {
-        console.error("Error getting AI response:", error);
-        const fallbackItem = menu[0]?.items[0]?.name || "Pizza";
-        return { role: 'assistant', content: `Hi, I would like a ${fallbackItem}.` };
+        console.error("Error getting AI response after retry:", error);
+        ui.addDebugLog("AI Error", error.message || "Failed to get response");
+
+        // Improved Random Fallback
+        let fallbackItemName = "Pizza";
+        try {
+            // Flatten items to pick one randomly
+            const allItems = menu.flatMap(c => c.items || []);
+            if (allItems.length > 0) {
+                const randomItem = allItems[Math.floor(Math.random() * allItems.length)];
+                if (randomItem) fallbackItemName = randomItem.name;
+            }
+        } catch (e) { console.error("Error picking random item", e); }
+
+        const fallbackPhrases = [
+            `Hi, I would like a ${fallbackItemName}.`,
+            `Hello! Can I please get a ${fallbackItemName}?`,
+            `I'd like to order a ${fallbackItemName}, please.`,
+            `Can I get a ${fallbackItemName}?`,
+            `I think I'll have the ${fallbackItemName}.`
+        ];
+        
+        const randomPhrase = fallbackPhrases[Math.floor(Math.random() * fallbackPhrases.length)];
+        return { role: 'assistant', content: randomPhrase };
     }
 }
 
