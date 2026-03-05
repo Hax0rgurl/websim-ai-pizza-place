@@ -273,8 +273,7 @@ function saveMenu() {
                 .filter(item => item.name.trim())
                 .map(item => ({
                     name: item.name.trim(),
-                    desc: (item.desc || "").trim(),
-                    price: parseFloat(item.price) || 0
+                    desc: (item.desc || "").trim()
                 }))
         }));
     
@@ -597,13 +596,7 @@ async function checkConversationState() {
             1. 'order_complete': The customer has successfully placed their order from the menu and is satisfied.
             2. 'leave_angry': The customer is frustrated, received bad service, or has decided to leave without ordering.
             3. 'continue': The conversation is ongoing.
-            Analyze the last few messages and the overall tone. 
-            Respond ONLY with a JSON object following this schema:
-            {
-              "action": "order_complete" | "leave_angry" | "continue",
-              "order": ["string", "string"] // If order_complete, list the exact item names from the menu that the customer ordered.
-            }
-            `
+            Analyze the last few messages and the overall tone. Respond ONLY with a JSON object with a single key "action" and one of the three string values.`
                 },
                 { role: 'user', content: `Conversation History:\n${JSON.stringify(conversationHistory.slice(-6))}` }
             ],
@@ -615,8 +608,7 @@ async function checkConversationState() {
 
         switch (state.action) {
             case 'order_complete':
-                ui.addMessage("(Customer is waiting for you to ring up the order...)", "system");
-                startRegisterPhase(state.order || []);
+                leaveHappy();
                 break;
             case 'leave_angry':
                 leaveAngry();
@@ -660,56 +652,8 @@ function resetForNewCustomer() {
     setTimeout(generateCustomer, 2500);
 }
 
-function startRegisterPhase(expectedOrderNames) {
-    ui.updateInteractionControls(false);
-    ui.showRegister(menu, (enteredItems) => {
-        handleRegisterSubmit(enteredItems, expectedOrderNames);
-    });
-}
-
-function handleRegisterSubmit(enteredItems, expectedOrderNames) {
-    // Basic verification: Check if expected items are in the entered items.
-    // Normalized comparison
-    const normalize = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const enteredNames = enteredItems.map(i => i.name);
-    const enteredNorm = enteredNames.map(normalize);
-    const expectedNorm = expectedOrderNames.map(normalize);
-
-    // Calculate match score
-    let matchCount = 0;
-    let missingCount = 0;
-    let extraCount = 0;
-
-    // Check matches
-    expectedNorm.forEach(exp => {
-        if (enteredNorm.includes(exp)) matchCount++;
-        else missingCount++;
-    });
-    
-    // Check extras (rough check)
-    if (enteredNorm.length > expectedNorm.length) {
-        extraCount = enteredNorm.length - expectedNorm.length;
-    }
-
-    const totalBill = enteredItems.reduce((sum, item) => sum + (item.price || 0), 0);
-    
-    if (missingCount === 0 && extraCount === 0) {
-        // Perfect!
-        leaveHappy(totalBill, "perfect");
-    } else if (matchCount > 0) {
-        // Okay
-        leaveHappy(totalBill, "okay");
-    } else {
-        // Terrible
-        // They might still pay but tip is 0 and they are angry-ish?
-        // Or just trigger leaveAngry
-        ui.addMessage("That's not what I ordered at all!", "ai");
-        setTimeout(leaveAngry, 1000);
-    }
-}
-
 // === Customer Actions ===
-async function leaveHappy(billAmount = 50, quality = "okay") {
+async function leaveHappy() {
     // If setting disables customer leave, just do nothing (should never be called, but safety check)
     if (!settings.allowCustomerLeave) {
         ui.updateInteractionControls(true);
@@ -717,20 +661,11 @@ async function leaveHappy(billAmount = 50, quality = "okay") {
         return;
     }
     ui.updateInteractionControls(false);
-
-    let tip = 0;
-    if (quality === "perfect") {
-        ui.addMessage("That's exactly right! Keep the change!", 'ai');
-        tip = Math.floor(billAmount * 0.3) + 10;
-        ui.showFloatingText("PERFECT ORDER!", window.innerWidth/2, window.innerHeight/2 - 100, 'positive');
-    } else {
-         ui.addMessage("Thanks, looks about right.", 'ai');
-         tip = Math.floor(billAmount * 0.1);
-    }
+    ui.addMessage("Thanks! I'll be back!", 'ai');
     
     // Earn money!
-    const total = billAmount + tip;
-    updateMoney(Math.floor(total), false);
+    const reward = 50 + Math.floor(Math.random() * 50); // $50-$100
+    updateMoney(reward, false);
 
     ui.playSound(document.getElementById('sfx-register'));
     await generateReview();

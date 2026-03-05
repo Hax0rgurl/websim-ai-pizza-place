@@ -4,25 +4,25 @@ export const DEFAULT_MENU = [
     {
         title: "Pizzas",
         items: [
-            { name: "The Carnivore", desc: "All the meats! Pepperoni, sausage, bacon, and ham.", price: 18 },
-            { name: "Veggie Supreme", desc: "A garden on a crust! Bell peppers, onions, olives, mushrooms, and tomatoes.", price: 16 },
-            { name: "Pepperoni Pizza", desc: "A classic for a reason.", price: 14 },
-            { name: "Cheese Pizza", desc: "Simple, yet delicious.", price: 12 }
+            { name: "The Carnivore", desc: "All the meats! Pepperoni, sausage, bacon, and ham." },
+            { name: "Veggie Supreme", desc: "A garden on a crust! Bell peppers, onions, olives, mushrooms, and tomatoes." },
+            { name: "Pepperoni Pizza", desc: "A classic for a reason." },
+            { name: "Cheese Pizza", desc: "Simple, yet delicious." }
         ]
     },
     {
         title: "Drinks",
         items: [
-            { name: "Soda", desc: "", price: 2 },
-            { name: "Water", desc: "", price: 0 },
-            { name: "Juice", desc: "", price: 3 }
+            { name: "Soda", desc: "" },
+            { name: "Water", desc: "" },
+            { name: "Juice", desc: "" }
         ]
     },
     {
         title: "Sides",
         items: [
-            { name: "Garlic Bread", desc: "", price: 5 },
-            { name: "Salad", desc: "", price: 6 }
+            { name: "Garlic Bread", desc: "" },
+            { name: "Salad", desc: "" }
         ]
     }
 ];
@@ -33,7 +33,7 @@ export function serializeMenuForAI(menu) {
     menu.forEach(cat => {
         result += `${cat.title}:\n`;
         cat.items.forEach(item => {
-            result += `- ${item.name} ($${item.price || 10})${item.desc ? `: ${item.desc}` : ''}\n`;
+            result += `- ${item.name}${item.desc ? `: ${item.desc}` : ''}\n`;
         });
         result += '\n';
     });
