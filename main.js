@@ -365,7 +365,8 @@ async function getAIResponse(messages) {
         return await websim.chat.completions.create({ messages });
     } catch (error) {
         console.error("Error getting AI response:", error);
-        return { role: 'assistant', content: "Hi I would like a pizza?" };
+        const fallbackItem = menu[0]?.items[0]?.name || "Pizza";
+        return { role: 'assistant', content: `Hi, I would like a ${fallbackItem}.` };
     }
 }
 
@@ -423,7 +424,19 @@ async function setupAI() {
     
     // Combine the persona prompt with the furniture context
     let finalSystemPrompt = currentPersona.system_prompt;
-    finalSystemPrompt += `\n\nCONTEXT: You are inside the pizza place. You notice the decor: ${furnitureContext}. You can make a brief, in-character comment about the decor when you first speak if you want, but your main goal is to order pizza. Don't get distracted. Do not act like an AI assistant.`;
+    finalSystemPrompt += `\n\nCONTEXT: You are inside the pizza place. You notice the decor: ${furnitureContext}. You can make a brief, in-character comment about the decor when you first speak if you want, but your main goal is to order something. Do not act like an AI assistant.`;
+
+    // Pick a random example from the current menu to guide the AI
+    let exampleItem = "Pizza";
+    if (menu.length > 0) {
+        const validCats = menu.filter(c => c.items && c.items.length > 0);
+        if (validCats.length > 0) {
+            const randomCat = validCats[Math.floor(Math.random() * validCats.length)];
+            exampleItem = randomCat.items[Math.floor(Math.random() * randomCat.items.length)].name;
+        }
+    }
+
+    finalSystemPrompt += `\n\nCRITICAL INSTRUCTION: Read the MENU provided above. In your first message, you MUST specifically mention or ask for an actual item listed in that menu (e.g. "I'll take the ${exampleItem}" or "Do you have ${exampleItem}?"). Do not make up items. Even if you are indecisive or complaining, reference specific items available on the menu.`;
 
     // The system_prompt may have {MENU}
     const resolvedPrompt = finalSystemPrompt.replaceAll('{MENU}', menuStringForAI);
