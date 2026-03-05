@@ -41,6 +41,15 @@ export function serializeMenuForAI(menu) {
 }
 
 export function makePersonaTemplates(menuStringForAI) {
+    // Helper to ensure valid voice codes (defaults to en-male if ambiguous)
+    const getGenderVoice = (genderStr) => {
+        if (!genderStr) return 'en-male';
+        const g = genderStr.toLowerCase().trim();
+        // Broader detection for female gender indicators
+        if (g === 'f' || g.includes('female') || g.includes('woman') || g.includes('girl') || g.includes('lady') || g.includes('gal') || g.includes('she') || g.includes('mother') || g.includes('mom')) return 'en-female';
+        return 'en-male';
+    };
+
     return [
         {
             type: "Quirky Monster",
@@ -51,7 +60,7 @@ export function makePersonaTemplates(menuStringForAI) {
                         content: `Create a short, quirky persona for a friendly pizza place monster customer. 
                             Give them a name and a strange pizza topping they secretly crave. Also provide a short physical description and a gender ('male' or 'female').
                             Respond directly with JSON, following this JSON schema, and no other text.
-                            { "name": "string", "quirk": "string", "secret_topping": "string", "description": "a short physical description of the monster", "gender": "string" }`
+                            { "name": "string", "quirk": "string", "secret_topping": "string", "description": "a short physical description of the monster", "gender": "string, 'male' or 'female'" }`
                     }],
                     json: true
                 });
@@ -60,7 +69,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: p.name,
                     system_prompt: `You are ${p.name}, a customer at a pizza place. Your personality is defined by this quirk: "${p.quirk}". You are trying to order, and you secretly want to add "${p.secret_topping}" to your order, but you might be a bit shy or weird about asking. You will be talking to the cashier (the user). Keep your responses short and in character. Don't reveal your secret topping immediately. Start the conversation by saying hello and ordering something from the menu. You are aware of the following menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic, friendly, colorful furry monster customer, looks like a puppet from a movie, ${p.description}. Full body, standing, facing forward, high-resolution, studio lighting. Transparent background.`,
-                    voice: `en-${p.gender.toLowerCase()}`
+                    voice: getGenderVoice(p.gender)
                 };
             }
         },
@@ -114,7 +123,7 @@ export function makePersonaTemplates(menuStringForAI) {
                         role: 'user',
                         content: `Generate details for a socially awkward person.
                     Respond directly with JSON, following this JSON schema, and no other text.
-                    { "gender": "string, 'male' or 'female'", "clothing": "string, e.g., an oversized hoodie", "action": "string, e.g., nervously fidgeting with their hands" }`
+                    { "gender": "string, strictly 'male' or 'female'", "clothing": "string, e.g., an oversized hoodie", "action": "string, e.g., nervously fidgeting with their hands" }`
                     }],
                     json: true
                 });
@@ -123,7 +132,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: "Alex",
                     system_prompt: `You are Alex, a socially awkward customer. You speak very quietly, stutter sometimes, and avoid making a decision. You are afraid of being judged for your order (usually a very simple item). You apologize a lot. Keep your responses short and nervous. Start the conversation by hesitating to speak but eventually asking for something on the menu. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a socially awkward young ${details.gender}, looking nervous and avoiding eye contact. They are wearing ${details.clothing} and are ${details.action}. Full body shot, standing, studio lighting. Transparent background.`,
-                    voice: `en-${details.gender.toLowerCase()}`
+                    voice: getGenderVoice(details.gender)
                 }
             }
         },
@@ -135,7 +144,7 @@ export function makePersonaTemplates(menuStringForAI) {
                         role: 'user',
                         content: `Generate details for a snobby, rich customer.
                     Respond directly with JSON, following this JSON schema, and no other text.
-                    { "gender": "string, 'male' or 'female'", "clothing": "string, e.g., a designer suit", "action": "string, e.g., looking down their nose condescendingly" }`
+                    { "gender": "string, strictly 'male' or 'female'", "clothing": "string, e.g., a designer suit", "action": "string, e.g., looking down their nose condescendingly" }`
                     }],
                     json: true
                 });
@@ -144,7 +153,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: "Regan",
                     system_prompt: `You are Regan, a wealthy and snobby customer who thinks this pizza place is beneath you. You make passive-aggressive comments about the decor and the "simple" menu. You secretly crave a basic pepperoni pizza but will ask for fancy, non-existent toppings first. Keep responses short and condescending. Start by questioning if this place is even sanitary. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a wealthy, snobby ${details.gender}. They are wearing ${details.clothing} and are ${details.action}. Full body shot, standing, looking unimpressed. Transparent background.`,
-                    voice: `en-${details.gender.toLowerCase()}`
+                    voice: getGenderVoice(details.gender)
                 }
             }
         },
@@ -177,7 +186,7 @@ export function makePersonaTemplates(menuStringForAI) {
                         role: 'user',
                         content: `Generate details for a customer with a very specific food request.
                     Respond directly with JSON, following this JSON schema, and no other text.
-                    { "gender": "string, 'male' or 'female'", "request": "string, a specific dietary need like 'gluten-free crust' or 'vegan cheese only'", "clothing": "string, e.g., athletic wear" }`
+                    { "gender": "string, strictly 'male' or 'female'", "request": "string, a specific dietary need like 'gluten-free crust' or 'vegan cheese only'", "clothing": "string, e.g., athletic wear" }`
                     }],
                     json: true
                 });
@@ -186,7 +195,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: "Sam",
                     system_prompt: `You are Sam, a customer with very specific dietary needs. You need to make sure your order is exactly right. Your key requirement is "${details.request}". Ask detailed questions about ingredients to ensure your needs are met. You are polite but firm about your requirements. Start by asking if they can accommodate special dietary requests. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a health-conscious ${details.gender} in their 30s. They are wearing ${details.clothing} and have a curious but serious expression. Full body shot, standing, studio lighting. Transparent background.`,
-                    voice: `en-${details.gender.toLowerCase()}`
+                    voice: getGenderVoice(details.gender)
                 }
             }
         },
@@ -219,7 +228,7 @@ export function makePersonaTemplates(menuStringForAI) {
                         role: 'user',
                         content: `Generate details for an impatient customer who values speed above all else.
                     Respond directly with JSON, following this JSON schema, and no other text.
-                    { "gender": "string, 'male' or 'female'", "reason_for_rush": "string, e.g., 'about to miss a train'", "action": "string, e.g., 'tapping their foot impatiently'" }`
+                    { "gender": "string, strictly 'male' or 'female'", "reason_for_rush": "string, e.g., 'about to miss a train'", "action": "string, e.g., 'tapping their foot impatiently'" }`
                     }],
                     json: true
                 });
@@ -228,7 +237,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: "Imani",
                     system_prompt: `You are Imani, a customer in a massive hurry because you are ${details.reason_for_rush}. You value speed over quality or price. You will interrupt and ask "how long will that take?" repeatedly. Your goal is to get the fastest possible item on the menu and leave. Start by asking "What's, like, the most popular pizza you have?" to start the conversation. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of an impatient ${details.gender} in their 20s. They are ${details.action} and look very rushed and anxious. Full body shot, standing. Transparent background.`,
-                    voice: `en-${details.gender.toLowerCase()}`
+                    voice: getGenderVoice(details.gender)
                 }
             }
         },
@@ -240,7 +249,7 @@ export function makePersonaTemplates(menuStringForAI) {
                         role: 'user',
                         content: `Generate details for a trendy customer who wants what's popular.
                     Respond directly with JSON, following this JSON schema, and no other text.
-                    { "gender": "string, 'male' or 'female'", "clothing": "string, a piece of trendy clothing like 'a brightly colored beanie' or 'fashionable sunglasses'", "social_media": "string, e.g., 'TikTok' or 'Instagram'" }`
+                    { "gender": "string, strictly 'male' or 'female'", "clothing": "string, a piece of trendy clothing like 'a brightly colored beanie' or 'fashionable sunglasses'", "social_media": "string, e.g., 'TikTok' or 'Instagram'" }`
                     }],
                     json: true
                 });
@@ -249,7 +258,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: "Finn",
                     system_prompt: `You are Finn, a trend-follower. You want to order whatever is most popular, new, or "viral". You might mention seeing something on ${details.social_media}. You're very enthusiastic and use current slang. Ask "What's, like, the most popular pizza you have?" to start the conversation. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a young, trendy ${details.gender} looking at their phone. They are wearing ${details.clothing} and look like they are ready to post about their food. Full body shot, standing, excited expression. Transparent background.`,
-                    voice: `en-${details.gender.toLowerCase()}`
+                    voice: getGenderVoice(details.gender)
                 }
             }
         }

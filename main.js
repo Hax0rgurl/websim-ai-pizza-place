@@ -185,6 +185,15 @@ async function loadConversationFromStorage() {
             const data = JSON.parse(storedConversation);
             conversationHistory = data.history;
             currentPersona = data.persona;
+            
+            // Fix legacy voice codes from localStorage
+            if (currentPersona.voice && !['en-male', 'en-female'].includes(currentPersona.voice)) {
+                if (currentPersona.voice.toLowerCase().includes('female') || currentPersona.voice.toLowerCase().includes('woman')) {
+                    currentPersona.voice = 'en-female';
+                } else {
+                    currentPersona.voice = 'en-male';
+                }
+            }
 
             ui.setCustomerImage(data.imageUrl);
             await new Promise(resolve => {
@@ -384,6 +393,9 @@ async function generateCustomer() {
 
         const personaTemplate = personasArr[Math.floor(Math.random() * personasArr.length)];
         currentPersona = await personaTemplate.persona_generator();
+
+        // Debug log voice selection
+        ui.addDebugLog('Customer Generated', `Type: ${currentPersona.name}, Voice: ${currentPersona.voice}`);
 
         let imageUrl = currentPersona.imageUrl;
 
