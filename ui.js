@@ -10,6 +10,7 @@ const dom = {
     sendBtn: document.getElementById('send-btn'),
     reviewsList: document.getElementById('reviews-list'),
     kickBtn: document.getElementById('kick-btn'),
+    ringUpBtn: document.getElementById('ring-up-btn'),
     // Wrappers for visibility toggle
     chatContainerWrapper: document.getElementById('chat-container-wrapper'),
     kickBtnWrapper: document.getElementById('kick-btn-wrapper'),
@@ -24,6 +25,14 @@ const dom = {
     menuForm: document.getElementById('menu-form'),
     editorCategoriesContainer: document.getElementById('editor-categories-container'),
     addCategoryBtn: document.getElementById('add-category-btn'),
+    // Register UI
+    registerOverlay: document.getElementById('register-overlay'),
+    registerMenuPanel: document.getElementById('register-menu-panel'),
+    receiptItems: document.getElementById('receipt-items'),
+    receiptTotal: document.getElementById('receipt-total'),
+    registerClearBtn: document.getElementById('register-clear-btn'),
+    registerChargeBtn: document.getElementById('register-charge-btn'),
+
     // Customer Maker addition
     customerMakerToggleBtn: document.getElementById('customer-maker-toggle-btn'),
     customerMakerOverlay: document.getElementById('customer-maker-overlay'),
@@ -167,6 +176,7 @@ export function updateInteractionControls(enabled, placeholder = '') {
     dom.userInput.disabled = !enabled;
     dom.sendBtn.disabled = !enabled;
     dom.kickBtn.disabled = !enabled;
+    dom.ringUpBtn.disabled = !enabled;
     if (placeholder) {
         dom.userInput.placeholder = placeholder;
     }
@@ -258,11 +268,27 @@ function renderMenuEditor(menu, rerenderCallback) {
             nameInput.value = item.name;
             nameInput.placeholder = 'Name, e.g. Pepperoni Pizza';
             nameInput.addEventListener('input', (e) => menu[catIdx].items[itemIdx].name = e.target.value);
+            
+            // PRICE INPUT
+            const priceInput = document.createElement('input');
+            priceInput.type = 'number';
+            priceInput.value = item.price || 0;
+            priceInput.placeholder = '$';
+            priceInput.style.width = '60px';
+            priceInput.style.border = 'none';
+            priceInput.style.background = '#292e3b';
+            priceInput.style.color = '#ffd700';
+            priceInput.style.borderRadius = '3px';
+            priceInput.style.padding = '2px 5px';
+            priceInput.addEventListener('input', (e) => menu[catIdx].items[itemIdx].price = parseFloat(e.target.value));
+
             const descInput = document.createElement('input');
             descInput.className = 'editor-item-desc';
             descInput.value = item.desc;
             descInput.placeholder = 'Description (optional)';
+            descInput.style.width = '35%'; // Adjust width to fit price
             descInput.addEventListener('input', (e) => menu[catIdx].items[itemIdx].desc = e.target.value);
+            
             const removeItemBtn = document.createElement('button');
             removeItemBtn.className = 'editor-item-remove';
             removeItemBtn.innerHTML = '<i class="fas fa-minus-circle"></i>';
@@ -271,7 +297,7 @@ function renderMenuEditor(menu, rerenderCallback) {
                 menu[catIdx].items.splice(itemIdx, 1);
                 rerenderCallback();
             });
-            itemRow.append(nameInput, descInput, removeItemBtn);
+            itemRow.append(nameInput, priceInput, descInput, removeItemBtn);
             itemsDiv.append(itemRow);
         });
 
@@ -609,6 +635,96 @@ export function renderFurnitureChoices(catalog, onAddCallback, isLimitReached, o
     dom.furnitureOptions.append(addNewBtn);
 }
 
+// === REGISTER UI LOGIC ===
+let currentRegisterItems = [];
+
+export function showRegister(menu, onCharge) {
+    dom.registerOverlay.style.display = 'flex';
+    currentRegisterItems = [];
+    updateRegisterReceipt();
+
+    // Render Menu Buttons
+    dom.registerMenuPanel.innerHTML = '';
+    
+    menu.forEach(cat => {
+        const catDiv = document.createElement('div');
+        catDiv.className = 'register-category';
+        
+        const title = document.createElement('h3');
+        title.textContent = cat.title;
+        
+        const grid = document.createElement('div');
+        grid.className = 'register-items-grid';
+
+        cat.items.forEach(item => {
+            const btn = document.createElement('button');
+            btn.className = 'register-btn';
+            
+            const nameSpan = document.createElement('div');
+            nameSpan.className = 'btn-name';
+            nameSpan.textContent = item.name;
+
+            const priceSpan = document.createElement('div');
+            priceSpan.className = 'btn-price';
+            priceSpan.textContent = `$${item.price || 0}`;
+
+            btn.append(nameSpan, priceSpan);
+            
+            btn.onclick = () => {
+                addToRegister(item);
+            };
+            
+            grid.append(btn);
+        });
+
+        catDiv.append(title, grid);
+        dom.registerMenuPanel.append(catDiv);
+    });
+
+    // Event Handlers
+    dom.registerClearBtn.onclick = () => {
+        currentRegisterItems = [];
+        updateRegisterReceipt();
+    };
+
+    dom.registerChargeBtn.onclick = () => {
+        const itemsToCharge = [...currentRegisterItems];
+        dom.registerOverlay.style.display = 'none';
+        onCharge(itemsToCharge);
+    };
+}
+
+function addToRegister(item) {
+    currentRegisterItems.push(item);
+    updateRegisterReceipt();
+}
+
+function updateRegisterReceipt() {
+    dom.receiptItems.innerHTML = '';
+    let total = 0;
+    
+    currentRegisterItems.forEach(item => {
+        const line = document.createElement('div');
+        line.className = 'receipt-line';
+        
+        const name = document.createElement('span');
+        name.className = 'receipt-line-name';
+        name.textContent = item.name;
+        
+        const price = document.createElement('span');
+        const p = item.price || 0;
+        price.textContent = p.toFixed(2);
+        
+        line.append(name, price);
+        dom.receiptItems.append(line);
+        total += p;
+    });
+
+    dom.receiptTotal.textContent = `$${total.toFixed(2)}`;
+    // Scroll to bottom
+    dom.receiptItems.scrollTop = dom.receiptItems.scrollHeight;
+}
+
 export function renderFurnitureStats(stats, ambianceDescription) {
     dom.furnitureStatsContent.innerHTML = '';
     const statColors = {
@@ -761,6 +877,7 @@ export function initEventListeners(handlers) {
         if (e.key === 'Enter') handlers.handleUserMessage();
     });
     dom.kickBtn.addEventListener('click', handlers.kickCustomer);
+    dom.ringUpBtn.addEventListener('click', handlers.openRegisterManual);
 
     // --- Toggle buttons mutual exclusivity ---
     dom.menuToggleBtn.addEventListener('click', () => {

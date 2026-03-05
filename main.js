@@ -273,7 +273,8 @@ function saveMenu() {
                 .filter(item => item.name.trim())
                 .map(item => ({
                     name: item.name.trim(),
-                    desc: (item.desc || "").trim()
+                    desc: (item.desc || "").trim(),
+                    price: parseFloat(item.price) || 0
                 }))
         }));
     
@@ -596,7 +597,13 @@ async function checkConversationState() {
             1. 'order_complete': The customer has successfully placed their order from the menu and is satisfied.
             2. 'leave_angry': The customer is frustrated, received bad service, or has decided to leave without ordering.
             3. 'continue': The conversation is ongoing.
-            Analyze the last few messages and the overall tone. Respond ONLY with a JSON object with a single key "action" and one of the three string values.`
+            Analyze the last few messages and the overall tone. 
+            Respond ONLY with a JSON object following this schema:
+            {
+              "action": "order_complete" | "leave_angry" | "continue",
+              "order": ["string", "string"] // If order_complete, list the exact item names from the menu that the customer ordered.
+            }
+            `
                 },
                 { role: 'user', content: `Conversation History:\n${JSON.stringify(conversationHistory.slice(-6))}` }
             ],
@@ -608,7 +615,8 @@ async function checkConversationState() {
 
         switch (state.action) {
             case 'order_complete':
-                leaveHappy();
+                ui.addMessage("(Customer is waiting for you to ring up the order...)", "system");
+                startRegisterPhase();
                 break;
             case 'leave_angry':
                 leaveAngry();
@@ -652,8 +660,74 @@ function resetForNewCustomer() {
     setTimeout(generateCustomer, 2500);
 }
 
+function startRegisterPhase() {
+    ui.updateInteractionControls(false);
+    ui.showRegister(menu, (enteredItems) => {
+        handleRegisterSubmit(enteredItems);
+    });
+}
+
+async function handleRegisterSubmit(enteredItems) {
+    const totalBill = enteredItems.reduce((sum, item) => sum + (item.price || 0), 0);
+    const chargedItemNames = enteredItems.map(i => i.name).join(', ');
+
+    ui.showLoading("Verifying order...");
+
+    try {
+        const verificationResponse = await websim.chat.completions.create({
+            messages: [
+                {
+                    role: 'system',
+                    content: `You are a strict restaurant manager verifying a transaction. 
+                    The cashier just charged the customer for the following items: [${chargedItemNames}].
+                    Total Bill: $${totalBill}.
+                    
+                    Based on the customer's persona and the conversation history, determine:
+                    1. Did the customer actually want these items?
+                    2. Did the cashier miss anything or add extra items?
+                    3. How does the customer react?
+                    
+                    Respond ONLY with JSON:
+                    {
+                        "is_correct": boolean,
+                        "reaction": "string (short in-character reaction to the receipt)",
+                        "outcome": "perfect" | "okay" | "wrong" | "angry"
+                    }`
+                },
+                { 
+                    role: 'user', 
+                    content: `Persona: ${currentPersona.system_prompt}\n\nConversation History: ${JSON.stringify(conversationHistory.slice(-10))}` 
+                }
+            ],
+            json: true
+        });
+
+        const result = JSON.parse(verificationResponse.content);
+        ui.hideLoading();
+        ui.addDebugLog('Order Verification', JSON.stringify(result, null, 2));
+
+        // Display customer reaction to the receipt
+        ui.addMessage(result.reaction, 'ai');
+        
+        // Wait a beat before the final action
+        await new Promise(r => setTimeout(r, 1500));
+
+        if (result.outcome === 'angry' || result.outcome === 'wrong') {
+            leaveAngry();
+        } else {
+            leaveHappy(totalBill, result.outcome);
+        }
+
+    } catch (e) {
+        console.error("Verification failed", e);
+        ui.hideLoading();
+        // Fallback: Just assume it's okay if AI fails
+        leaveHappy(totalBill, "okay");
+    }
+}
+
 // === Customer Actions ===
-async function leaveHappy() {
+async function leaveHappy(billAmount = 50, quality = "okay") {
     // If setting disables customer leave, just do nothing (should never be called, but safety check)
     if (!settings.allowCustomerLeave) {
         ui.updateInteractionControls(true);
@@ -661,11 +735,20 @@ async function leaveHappy() {
         return;
     }
     ui.updateInteractionControls(false);
-    ui.addMessage("Thanks! I'll be back!", 'ai');
+
+    let tip = 0;
+    if (quality === "perfect") {
+        ui.addMessage("That's exactly right! Keep the change!", 'ai');
+        tip = Math.floor(billAmount * 0.3) + 10;
+        ui.showFloatingText("PERFECT ORDER!", window.innerWidth/2, window.innerHeight/2 - 100, 'positive');
+    } else {
+         ui.addMessage("Thanks, looks about right.", 'ai');
+         tip = Math.floor(billAmount * 0.1);
+    }
     
     // Earn money!
-    const reward = 50 + Math.floor(Math.random() * 50); // $50-$100
-    updateMoney(reward, false);
+    const total = billAmount + tip;
+    updateMoney(Math.floor(total), false);
 
     ui.playSound(document.getElementById('sfx-register'));
     await generateReview();
@@ -1244,6 +1327,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const eventHandlers = {
         handleUserMessage,
         kickCustomer,
+        openRegisterManual: startRegisterPhase,
         saveMenu,
         getMenu: () => menu,
         openCustomerMaker: showCustomerMaker,
