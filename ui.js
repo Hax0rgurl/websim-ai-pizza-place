@@ -384,31 +384,6 @@ function renderCustomerMakerEditor(customerTypes, onChangeCallback) {
          imageArea.placeholder = "Prompt describing appearance for image generation...";
          imageArea.rows = 1;
          imageArea.addEventListener('input', e => (customerTypes[idx].image_prompt = e.target.value));
-
-         // VOICE SELECTION
-         const voiceLabel = document.createElement('label');
-         voiceLabel.textContent = 'Voice';
-         voiceLabel.style.fontSize = '0.89em';
-         
-         const voiceSelect = document.createElement('select');
-         voiceSelect.style.border = 'none';
-         voiceSelect.style.background = '#222637';
-         voiceSelect.style.color = '#fff';
-         voiceSelect.style.borderRadius = '3px';
-         voiceSelect.style.padding = '3px 7px';
-         
-         const optMale = document.createElement('option');
-         optMale.value = 'en-male';
-         optMale.textContent = 'Male';
-         const optFemale = document.createElement('option');
-         optFemale.value = 'en-female';
-         optFemale.textContent = 'Female';
-         
-         voiceSelect.add(optMale);
-         voiceSelect.add(optFemale);
-         
-         voiceSelect.value = cust.voice || 'en-male';
-         voiceSelect.addEventListener('change', e => (customerTypes[idx].voice = e.target.value));
  
         // --- NEW: Custom Image Upload ---
         const uploadContainer = document.createElement('div');
@@ -444,7 +419,7 @@ function renderCustomerMakerEditor(customerTypes, onChangeCallback) {
 
         uploadContainer.append(uploadLabel, fileInput, previewImg);
 
-        fieldsDiv.append(promptLabel, promptArea, imageLabel, imageArea, voiceLabel, voiceSelect, uploadContainer);
+        fieldsDiv.append(promptLabel, promptArea, imageLabel, imageArea, uploadContainer);
  
          block.append(header, fieldsDiv);
          dom.customerTypesContainer.append(block);

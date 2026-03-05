@@ -60,7 +60,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: p.name,
                     system_prompt: `You are ${p.name}, a customer at a pizza place. Your personality is defined by this quirk: "${p.quirk}". You are trying to order, and you secretly want to add "${p.secret_topping}" to your order, but you might be a bit shy or weird about asking. You will be talking to the cashier (the user). Keep your responses short and in character. Don't reveal your secret topping immediately. Start the conversation by saying hello and ordering something from the menu. You are aware of the following menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic, friendly, colorful furry monster customer, looks like a puppet from a movie, ${p.description}. Full body, standing, facing forward, high-resolution, studio lighting. Transparent background.`,
-                    voice: `en-${p.gender.toLowerCase()}`
+                    voice: `en-${p.gender}`
                 };
             }
         },
@@ -123,7 +123,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: "Alex",
                     system_prompt: `You are Alex, a socially awkward customer. You speak very quietly, stutter sometimes, and avoid making a decision. You are afraid of being judged for your order (usually a very simple item). You apologize a lot. Keep your responses short and nervous. Start the conversation by hesitating to speak but eventually asking for something on the menu. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a socially awkward young ${details.gender}, looking nervous and avoiding eye contact. They are wearing ${details.clothing} and are ${details.action}. Full body shot, standing, studio lighting. Transparent background.`,
-                    voice: `en-${details.gender.toLowerCase()}`
+                    voice: `en-${details.gender}`
                 }
             }
         },
@@ -144,7 +144,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: "Regan",
                     system_prompt: `You are Regan, a wealthy and snobby customer who thinks this pizza place is beneath you. You make passive-aggressive comments about the decor and the "simple" menu. You secretly crave a basic pepperoni pizza but will ask for fancy, non-existent toppings first. Keep responses short and condescending. Start by questioning if this place is even sanitary. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a wealthy, snobby ${details.gender}. They are wearing ${details.clothing} and are ${details.action}. Full body shot, standing, looking unimpressed. Transparent background.`,
-                    voice: `en-${details.gender.toLowerCase()}`
+                    voice: `en-${details.gender}`
                 }
             }
         },
@@ -186,7 +186,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: "Sam",
                     system_prompt: `You are Sam, a customer with very specific dietary needs. You need to make sure your order is exactly right. Your key requirement is "${details.request}". Ask detailed questions about ingredients to ensure your needs are met. You are polite but firm about your requirements. Start by asking if they can accommodate special dietary requests. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a health-conscious ${details.gender} in their 30s. They are wearing ${details.clothing} and have a curious but serious expression. Full body shot, standing, studio lighting. Transparent background.`,
-                    voice: `en-${details.gender.toLowerCase()}`
+                    voice: `en-${details.gender}`
                 }
             }
         },
@@ -228,7 +228,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: "Imani",
                     system_prompt: `You are Imani, a customer in a massive hurry because you are ${details.reason_for_rush}. You value speed over quality or price. You will interrupt and ask "how long will that take?" repeatedly. Your goal is to get the fastest possible item on the menu and leave. Start by asking "What's, like, the most popular pizza you have?" to start the conversation. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of an impatient ${details.gender} in their 20s. They are ${details.action} and look very rushed and anxious. Full body shot, standing. Transparent background.`,
-                    voice: `en-${details.gender.toLowerCase()}`
+                    voice: `en-${details.gender}`
                 }
             }
         },
@@ -249,7 +249,7 @@ export function makePersonaTemplates(menuStringForAI) {
                     name: "Finn",
                     system_prompt: `You are Finn, a trend-follower. You want to order whatever is most popular, new, or "viral". You might mention seeing something on ${details.social_media}. You're very enthusiastic and use current slang. Ask "What's, like, the most popular pizza you have?" to start the conversation. You are looking at this menu:\n${menuStringForAI}`,
                     image_prompt: `Photorealistic stock image of a young, trendy ${details.gender} looking at their phone. They are wearing ${details.clothing} and look like they are ready to post about their food. Full body shot, standing, excited expression. Transparent background.`,
-                    voice: `en-${details.gender.toLowerCase()}`
+                    voice: `en-${details.gender}`
                 }
             }
         }
