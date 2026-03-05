@@ -185,6 +185,15 @@ async function loadConversationFromStorage() {
             const data = JSON.parse(storedConversation);
             conversationHistory = data.history;
             currentPersona = data.persona;
+            
+            // Fix legacy voice codes from localStorage
+            if (currentPersona.voice && !['en-male', 'en-female'].includes(currentPersona.voice)) {
+                if (currentPersona.voice.toLowerCase().includes('female') || currentPersona.voice.toLowerCase().includes('woman')) {
+                    currentPersona.voice = 'en-female';
+                } else {
+                    currentPersona.voice = 'en-male';
+                }
+            }
 
             ui.setCustomerImage(data.imageUrl);
             await new Promise(resolve => {
@@ -258,6 +267,7 @@ function makeCustomPersonaTemplates(customTypesArray, menuStringForAI) {
             system_prompt: (type.system_prompt || '').replaceAll('{MENU}', menuStringForAI),
             image_prompt: (type.image_prompt || ''),
             imageUrl: type.imageUrl || null, // Pass along the uploaded image URL
+            voice: type.voice || 'en-male'
         })
     }));
 }
@@ -305,7 +315,8 @@ function personaTemplatesToEditableArray(personas) {
                 name: tempPersona.name || t.type,
                 system_prompt: tempPersona.system_prompt.replaceAll(menuStringForAI, '{MENU}'),
                 image_prompt: tempPersona.image_prompt,
-                imageUrl: null // Default templates don't have pre-set images
+                imageUrl: null, // Default templates don't have pre-set images
+                voice: tempPersona.voice || 'en-male'
             }
         })
     );
@@ -346,6 +357,7 @@ function handleCustomerMakerSave(editedArray) {
             system_prompt: t.system_prompt.trim(),
             image_prompt: t.image_prompt.trim(),
             imageUrl: t.imageUrl, // Keep the new URL
+            voice: t.voice || 'en-male'
         }));
     customCustomerTypes = cleaned.length > 0 ? cleaned : null;
     saveCustomersToStorage(); // Save after any change
